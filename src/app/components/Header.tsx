@@ -3,6 +3,8 @@
 interface HeaderProps {
   search: string;
   onSearch: (value: string) => void;
+  favoriteOnly: boolean;
+  onToggleFavoriteOnly: () => void;
   loadedCount: number;
   totalCount: number;
 }
@@ -25,10 +27,21 @@ export default function Header({ search, onSearch, loadedCount, totalCount }: He
             <path d="m21 21-4.35-4.35" />
           </svg>
           <input
-            type="text"
-            placeholder="Search by name or Pokédex number..."
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
+
+        <div className="shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleFavoriteOnly}
+            aria-pressed={favoriteOnly}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${favoriteOnly ? 'bg-red-500 text-white' : 'bg-[#1a1b2e] text-slate-200 hover:bg-[#2a2d4a]'}`}
+          >
+            {favoriteOnly ? 'Favoritos' : 'Todos'}
+          </button>
+          <div className="text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Loaded</p>
+            <p className="text-sm font-bold text-slate-200">{loadedCount} / {totalCount}</p>
+          </div>
+        </div>
             className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#1a1b2e] border border-[#2a2d4a] rounded-lg text-slate-200 placeholder:text-slate-600 outline-none focus:border-blue-500 transition-colors"
           />
         </div>

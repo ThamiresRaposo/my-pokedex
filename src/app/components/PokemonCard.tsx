@@ -4,14 +4,18 @@ import { TYPE_COLORS } from '@/lib/constants';
 
 interface Props {
   pokemon: Pokemon;
+  isFavorite?: boolean;
   isSelected?: boolean;
   onClick?: () => void;
+  onToggleFavorite?: () => void;
 }
 
 export default function PokemonCard({
   pokemon,
+  isFavorite = false,
   isSelected = false,
   onClick,
+  onToggleFavorite,
 }: Props) {
   const spriteUrl = pokemon.sprites.front_default ?? pokemon.sprites.other['official-artwork'].front_default;
 
@@ -26,7 +30,19 @@ export default function PokemonCard({
     >
       <div className="mb-1 flex items-start justify-between">
         <span className="text-[10px] text-slate-600 font-mono">#{String(pokemon.id).padStart(3, '0')}</span>
-        <span className="text-[10px] uppercase tracking-wider text-slate-500">Starter</span>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleFavorite?.();
+          }}
+          aria-label={isFavorite ? 'Remover favorito' : 'Marcar como favorito'}
+          className="rounded-full p-1 text-slate-400 transition hover:text-red-400"
+        >
+          <span className={`text-sm ${isFavorite ? 'text-red-400' : 'text-slate-500'}`}>
+            {isFavorite ? '♥' : '♡'}
+          </span>
+        </button>
       </div>
 
       <div className="flex justify-center items-center h-24 mb-2">

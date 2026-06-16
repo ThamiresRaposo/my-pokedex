@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Pokemon } from '@/lib/types';
 import { BATCH } from '@/lib/constants';
 import Header from './Header';
@@ -17,6 +17,8 @@ export default function PokedexApp({ initialPokemon, totalCount }: Props) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [favorites, setFavorites] = useState<Set<number>>(new Set());
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
 
   const loadMore = useCallback(async () => {
     if (loading || offset >= totalCount) return;
@@ -32,17 +34,49 @@ export default function PokedexApp({ initialPokemon, totalCount }: Props) {
     }
   }, [loading, offset, totalCount]);
 
+  useEffect(() => {
+    const stored = window.localStorage.getItem('pokedexFavorites');
+    if (!stored) return;
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        setFavorites(new Set(parsed.filter((value) => typeof value === 'number')));
+      }
+    } catch {
+      // Ignore invalid localStorage entries.
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem('pokedexFavorites', JSON.stringify(Array.from(favorites)));
+  }, [favorites]);
+
+  const toggleFavorite = useCallback((pokemonId: number) => {
+    setFavorites((current) => {
+      const next = new Set(current);
+      if (next.has(pokemonId)) {
+        next.delete(pokemonId);
+      } else {
+        next.add(pokemonId);
+      }
+      return next;
+    });
+  }, []);
+
   const filteredPokemon = useMemo(() => {
+    const visible = favoriteOnly ? pokemon.filter((entry) => favorites.has(entry.id)) : pokemon;
     const query = search.trim().toLowerCase();
-    if (!query) return pokemon;
-    return pokemon.filter((entry) => entry.name.includes(query) || String(entry.id).includes(query));
-  }, [pokemon, search]);
+    if (!query) return visible;
+    return visible.filter((entry) => entry.name.includes(query) || String(entry.id).includes(query));
+  }, [pokemon, search, favorites, favoriteOnly]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#0d0e1a]">
       <Header
         search={search}
         onSearch={setSearch}
+        favoriteOnly={favoriteOnly}
+        onToggleFavoriteOnly={() => setFavoriteOnly((current) => !current)}
         loadedCount={pokemon.length}
         totalCount={totalCount}
       />
@@ -58,8 +92,10 @@ export default function PokedexApp({ initialPokemon, totalCount }: Props) {
               <PokemonCard
                 key={entry.id}
                 pokemon={entry}
+                isFavorite={favorites.has(entry.id)}
                 isSelected={selectedId === entry.id}
                 onClick={() => setSelectedId((current) => (current === entry.id ? null : entry.id))}
+                onToggleFavorite={() => toggleFavorite(entry.id)}
               />
             ))}
           </div>
